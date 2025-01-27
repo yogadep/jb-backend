@@ -18,7 +18,7 @@ app.use('/uploads', express.static(path.join(path.resolve(), 'src/uploads')));
 
 // Middleware CORS
 app.use(cors({
-    origin: 'https://www.jibounlimited.com',
+    origin: 'http://localhost:5173',
     credentials: true,
 }));
 
