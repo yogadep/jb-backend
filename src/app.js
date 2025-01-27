@@ -25,7 +25,7 @@ app.use('/uploads', express.static(path.join(path.resolve(), 'src/uploads')));
 const allowedOrigins = process.env.NODE_ENV === 'development' 
   ? 'http://localhost:5173'  // development mode
   : process.env.BASE_URL;    // production mode
-
+console.log('Allowed origins:', allowedOrigins)
 app.use(cors({
   origin: allowedOrigins,
   credentials: true,
