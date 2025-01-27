@@ -16,10 +16,19 @@ const port = process.env.PORT || 3000;
 //  untuk dapat mengakses file gambar dari folder uploads
 app.use('/uploads', express.static(path.join(path.resolve(), 'src/uploads')));
 
-// Middleware CORS
+// // Middleware CORS
+// app.use(cors({
+//     origin: process.env.BASE_URL || 'http://localhost:5173',
+//     credentials: true,
+// }));
+
+const allowedOrigins = process.env.NODE_ENV === 'development' 
+  ? 'http://localhost:5173'  // development mode
+  : process.env.BASE_URL;    // production mode
+
 app.use(cors({
-    origin: 'http://localhost:5173',
-    credentials: true,
+  origin: allowedOrigins,
+  credentials: true,
 }));
 
 app.use(express.json());
