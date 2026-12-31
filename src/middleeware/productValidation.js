@@ -1,4 +1,5 @@
 import { body, check, validationResult } from "express-validator";
+import { CATEGORIES } from "../model/product.js";
 
 export const createProductValidation = [
     body('name')
@@ -10,16 +11,8 @@ export const createProductValidation = [
     body('category')
         .exists({ checkFalsy: true })
         .withMessage('Kategori produk wajib diisi')
-        .isIn([
-            'wedding',
-            'prewededding',
-            'graduation',
-            'other',
-            'studio',
-            'maternity',
-            'product'
-         ])
-        .withMessage('Kategori hanya boleh: wedding, pre wededding, graduation, other, studio, maternity, product'),
+        .isIn(CATEGORIES)
+        .withMessage(`Kategori hanya boleh: ${CATEGORIES.join(', ')}`),
 
     body('description')
         .exists({ checkFalsy: true })
@@ -49,8 +42,8 @@ export const updateProductValidation = [
 
     body('category')
         .optional()
-        .isString()
-        .withMessage('Kategori produk harus berupa string'),
+        .isIn(CATEGORIES)
+        .withMessage(`Kategori hanya boleh: ${CATEGORIES.join(', ')}`),
 
     body('description')
         .optional()

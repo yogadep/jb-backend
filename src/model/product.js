@@ -1,5 +1,15 @@
 import mongoose from "mongoose";
 
+export const CATEGORIES = [
+    'wedding',
+    'prewededding',
+    'graduation',
+    'other',
+    'studio',
+    'maternity',
+    'product'
+];
+
 const productSchema = new mongoose.Schema({
     name: {
         type: String,
@@ -8,15 +18,7 @@ const productSchema = new mongoose.Schema({
     },
     category: {
         type: String,
-        enum: [
-            'wedding',
-            'prewededding',
-            'graduation',
-            'other',
-            'studio',
-            'maternity',
-            'product'
-         ],
+        enum: CATEGORIES,
         required: true
     },
     description: {
@@ -32,6 +34,9 @@ const productSchema = new mongoose.Schema({
 {
     timestamps: true
 });
+
+productSchema.index({ category: 1, createdAt: -1 });
+productSchema.index({ createdAt: -1 });
 
 const Product = mongoose.model("Product", productSchema);
 

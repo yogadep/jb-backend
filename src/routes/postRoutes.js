@@ -14,8 +14,11 @@ import {
 import { verifyToken } from "../middleeware/verifficationToken.js";
 import { upload } from "../middleeware/uploadPic.js";
 import { checkRole } from "../middleeware/checkRole.js";
+import { checkId } from "../middleeware/checkId.js";
 
 const postRouter = Router()
+
+postRouter.param('id', checkId)
 
 postRouter
     .get('/', getAllPosts)

@@ -1,81 +1,39 @@
 import Post from "../model/post.js";
+import { pick, sendPublic, wrap } from "../library/http.js";
 
-export const getAllPosts = async (req, res, next) => {
-    try {
-        const posts = await Post.find().populate('createdBy', 'name')
-        res.status(200).json({ posts })
-    } catch (error) {
-        next(error)
-    }
-}
+const FIELDS = ['title', 'content'];
 
-export const getPost = async (req, res, next) => {
-    const post = await Post.findById(req.params.id);
+export const getAllPosts = wrap(async (req, res) => {
+    const posts = await Post.find().sort({ createdAt: -1 }).populate('createdBy', 'name').lean();
+    return sendPublic(res, { posts });
+});
 
-    if (!post) return res.status(400).json({ error: 'Postingan tidak ditemukan' })
-    try {
-        return res.status(200).json({ post })
-    } catch (error) {
-        next(error)
-    }
-}
+export const getPost = wrap(async (req, res) => {
+    const post = await Post.findById(req.params.id).populate('createdBy', 'name').lean();
+    if (!post) return res.status(404).json({ error: 'Postingan tidak ditemukan' });
+    return sendPublic(res, { post });
+});
 
-export const createPost = async (req, res, next) => {
-    if (!req.file) {
-        res.status(400).json({ error: 'Tidak ada file yang diunggah' });
-    }
-    const { title, content } = req.body;
-    // const image = req.file.filename;
-    // dari cloudinary multer
-    const image = req.file.path;
-    try {
-        const newPost = new Post({
-            title,
-            content,
-            image,
-            createdBy: req.user.userId,
-        });
-        const savedPost = await newPost.save();
-        res.status(201).json({ post: savedPost });
-    } catch (error) {
-        next(error)
-    }
-}
+export const createPost = wrap(async (req, res) => {
+    const post = await Post.create({
+        ...pick(req.body, FIELDS),
+        image: req.file.path,
+        createdBy: req.user.userId,
+    });
+    return res.status(201).json({ post });
+});
 
-export const updatePost = async (req, res, next) => {
-    const { id } = req.params;
-    const { title, content } = req.body;
-    // let img; 
-    try {
-        const updPost = {
-            title,
-            content,
-            createdBy: req.user.userId,
-        }
-        if (req.file) updPost.image = req.file.path;
-        // if(image) updPost.image = image;
-        // if(req.file){
-        //     img = req.file.filename;
-        //     updPost.image = img;
-        // } 
+export const updatePost = wrap(async (req, res) => {
+    const data = pick(req.body, FIELDS);
+    if (req.file) data.image = req.file.path;
 
-        const updatedPost = await Post.findOneAndUpdate(
-            { _id: id },
-            { $set: updPost },
-            { new: true }
-        )
-        return res.status(200).json(updatedPost)
-    } catch (error) {
-        next(error)
-    }
-}
+    const post = await Post.findByIdAndUpdate(req.params.id, { $set: data }, { new: true, runValidators: true });
+    if (!post) return res.status(404).json({ error: 'Postingan tidak ditemukan' });
+    return res.status(200).json({ post });
+});
 
-export const deletePost = async (req, res, next) => {
-    const { id } = req.params;
-    try {
-        const delPost = await Post.findByIdAndDelete({ _id: id })
-        return res.status(200).json({ message: "Berhasil menghapus konten", delPost })
-    } catch (error) {
-        next(error)
-    }
-}
+export const deletePost = wrap(async (req, res) => {
+    const post = await Post.findByIdAndDelete(req.params.id);
+    if (!post) return res.status(404).json({ error: 'Postingan tidak ditemukan' });
+    return res.status(200).json({ message: "Berhasil menghapus konten" });
+});

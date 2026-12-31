@@ -1,99 +1,45 @@
-import Product from "../model/product.js";
+import Product, { CATEGORIES } from "../model/product.js";
+import { pick, sendPublic, wrap } from "../library/http.js";
 
-export const getAllProducts = async (req, res, next) => {
-    try {
-        const products = await Product.find()
-        return res.status(200).json({ products })
-    } catch (error) {
-        next(error)
-    }
-}
+const FIELDS = ['name', 'category', 'description'];
+
+export const getAllProducts = wrap(async (req, res) => {
+    const products = await Product.find().sort({ createdAt: -1 }).lean();
+    return sendPublic(res, { products });
+});
 
 // Get Produk berdasarkan kategori
-export const getProductsByCategory = async (req, res, next) => {
-    const { category } = req.params;
-
-    const allowedCategories = [
-            'wedding',
-            'prewededding',
-            'graduation',
-            'other',
-            'studio',
-            'maternity',
-            'product'
-        ];
-    if (!allowedCategories.includes(category.toLowerCase())) {
-        return res.status(400).json({ message: 'Kategori tidak valid' });
+export const getProductsByCategory = wrap(async (req, res) => {
+    const category = req.params.category.toLowerCase();
+    if (!CATEGORIES.includes(category)) {
+        return res.status(400).json({ error: 'Kategori tidak valid' });
     }
+    const products = await Product.find({ category }).sort({ createdAt: -1 }).lean();
+    return sendPublic(res, { products });
+});
 
-    try {
-        const products = await Product.find({ category: category.toLowerCase() });
+export const getProduct = wrap(async (req, res) => {
+    const product = await Product.findById(req.params.id).lean();
+    if (!product) return res.status(404).json({ error: 'Produk tidak ditemukan' });
+    return sendPublic(res, { product });
+});
 
-        if (products.length === 0) {
-            return res.status(404).json({ message: 'Produk dengan kategori ini tidak ditemukan' });
-        }
+export const createProduct = wrap(async (req, res) => {
+    const product = await Product.create({ ...pick(req.body, FIELDS), image: req.file.path });
+    return res.status(201).json({ message: "Produk berhasil ditambahkan", product });
+});
 
-        return res.status(200).json({ products });
-    } catch (error) {
-        next(error);
-    }
-};
+export const updateProduct = wrap(async (req, res) => {
+    const data = pick(req.body, FIELDS);
+    if (req.file) data.image = req.file.path;
 
+    const product = await Product.findByIdAndUpdate(req.params.id, { $set: data }, { new: true, runValidators: true });
+    if (!product) return res.status(404).json({ error: 'Produk tidak ditemukan' });
+    return res.status(200).json({ message: "Produk berhasil diperbarui", product });
+});
 
-export const getProduct = async (req, res, next) => {
-    try {
-        const product = await Product.findById(req.params.id);
-        return res.status(200).json({ product })
-    } catch (error) {
-        next(error)
-    }
-}
-
-export const createProduct = async (req, res, next) => {
-    const { name, category, description } = req.body;
-    const image = req.file.path;
-
-    try {
-        const newProduct = new Product({ 
-            name,
-            category,
-            description,
-            image
-        })
-        const savedProduct = await newProduct.save()
-        return res.status(200).json({ message:"Succesfully added product", savedProduct })
-    } catch (error) {
-        next(error);
-    }
-}
-
-export const updateProduct = async (req, res, next) => {
-    const { id } = req.params;
-    const { name, category, description } = req.body;
-    try {
-        const newProduct = {
-            name,
-            category,
-            description,
-        }
-        if(req.file) newProduct.image = req.file.path
-        const savedProduct = await Product.findOneAndUpdate(
-            { _id: id },
-            { $set: newProduct },
-            { new: true }
-        )
-        return res.status(200).json({ message:"Succesfully updated product", savedProduct})
-    } catch (error) {
-        next(error);
-    }
-}
-
-export const deleteProduduct = async (req, res, next) => {
-    const { id } = req.params;
-    try {
-        const delProduct = await Product.findByIdAndDelete({ _id: id })
-        return res.status(200).json({ message: "Succesfully deleted product", delProduct })
-    } catch (error) {
-        next(error)   
-    }
-}
+export const deleteProduct = wrap(async (req, res) => {
+    const product = await Product.findByIdAndDelete(req.params.id);
+    if (!product) return res.status(404).json({ error: 'Produk tidak ditemukan' });
+    return res.status(200).json({ message: "Produk berhasil dihapus" });
+});
