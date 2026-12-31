@@ -24,6 +24,8 @@ const postSchema = new Schema({
 }
 );
 
+postSchema.index({ createdAt: -1 });
+
 const Post = mongoose.model('post', postSchema)
 
 export default Post

@@ -15,7 +15,6 @@ export const createPostValidation = [
         .withMessage("content minimal 5 karakter"),
     check('image')
         .custom((value, { req }) => {
-            // console.log("File yang diunggah di validasi:", req.file); 
             if (!req.file) {
                 throw new Error('Silahkan upload gambar terlebih dulu')
             }
@@ -32,12 +31,12 @@ export const createPostValidation = [
 export const updatePostValidation = [
     body('title')
         .optional()
-        .isLength({ min: 5, max: 20 })
-        .withMessage('Panjang konten antara 5-20 karakter'),
+        .isLength({ min: 1, max: 150 })
+        .withMessage('Panjang judul antara 1-150 karakter'),
     body('content')
         .optional()
-        .isLength({ min: 5, max: 2000 })
-        .withMessage('Panjang konten antara 5-2000 karakter'),
+        .isLength({ min: 5, max: 20000 })
+        .withMessage('Panjang konten antara 5-20000 karakter'),
     check('image')
         .custom((value, { req }) => {
             if (!req.file) {

@@ -3,18 +3,16 @@ import dotenv from "dotenv"
 
 dotenv.config()
 
-const url = process.env.DATABASE_URL
+let pending = null;
 
-// connect
+// Satu koneksi dipakai bersama. Permintaan yang datang bersamaan menunggu
+// percobaan yang sama, dan kalau gagal, permintaan berikutnya mencoba lagi.
 export const connect = async () => {
-    try {
-        await mongoose.connect(url);
-        console.log(`Berhasil terhubung ke database!`);
-    } catch (error) {
-        console.log('Gagal terhubung ke database:', error.message);
+    if (mongoose.connection.readyState === 1) return;
+    if (!pending) {
+        pending = mongoose
+            .connect(process.env.DATABASE_URL, { maxPoolSize: 5, serverSelectionTimeoutMS: 8000 })
+            .finally(() => { pending = null; });
     }
+    await pending;
 }
-
-// username & password
-// jibounlimited
-// uH8QVYw2zEoZtfRG

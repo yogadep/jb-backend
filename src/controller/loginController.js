@@ -2,50 +2,29 @@ import Jwt from "jsonwebtoken";
 import bcrypt from "bcrypt";
 import User from "../model/user.js";
 import Admin from "../model/admin.js";
+import { wrap } from "../library/http.js";
 
-export const login = async (req, res, next) => {
+const ROLES = [['admin', Admin], ['user', User]];
+
+export const login = wrap(async (req, res) => {
     const { email, password } = req.body;
 
-    try {
-        let user = await Admin.findOne({ email });
-
-        if (user && bcrypt.compareSync(password, user.password)) {
-            const token = Jwt.sign(
-                {
-                    userId: user._id,
-                    email: user.email,
-                    role: "admin",
-                },
-                process.env.secret,
-                { expiresIn: '1h' }
-            );
-            return res.status(200).json({
-                message: "berhasil login",
-                admin: user,
-                token
-            })
-        }
-
-        user = await User.findOne({ email });
-
-        if (user && bcrypt.compareSync(password, user.password)) {
-            const token = Jwt.sign(
-                {
-                    user: user._id,
-                    email: user.email,
-                    role: "user",
-                },
-                process.env.secret,
-                { expiresIn: '1h' }
-            );
-            return res.status(200).json({
-                message: "berhasil login",
-                user,
-                token
-            })
-        }
-        return res.status(400).json({ error: "username/password salah" });
-    } catch (error) {
-        next(error)
+    // Harus teks. Objek seperti {"$gt": ""} akan dibaca MongoDB sebagai query.
+    if (typeof email !== 'string' || typeof password !== 'string') {
+        return res.status(400).json({ error: "Email dan password wajib diisi" });
     }
-}
+
+    for (const [role, Model] of ROLES) {
+        const account = await Model.findOne({ email });
+        if (!account || !(await bcrypt.compare(password, account.password))) continue;
+
+        const token = Jwt.sign(
+            { userId: account._id, email: account.email, role },
+            process.env.secret,
+            { expiresIn: '1h' }
+        );
+        return res.status(200).json({ message: "berhasil login", [role]: account, token });
+    }
+
+    return res.status(400).json({ error: "Email atau password salah" });
+});
